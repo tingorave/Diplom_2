@@ -2,6 +2,7 @@ import pytest
 from uuid import uuid4
 
 from helpers.api_client import ApiClient
+from helpers.constants import API_REGISTER, API_LOGIN, API_INGREDIENTS
 
 
 @pytest.fixture(scope="session")
@@ -26,7 +27,7 @@ def created_user(api, new_user_data):
     При успешном создании: success = true.
     Если пользователь уже существует или нет поля — 403.
     """
-    response = api.post("/api/auth/register", json=new_user_data)
+    response = api.post(API_REGISTER, json=new_user_data)
     data = response.json()
     assert response.status_code == 200
     assert data.get("success") is True
@@ -40,12 +41,12 @@ def auth_token(api, created_user):
     Эндпоинт: POST /api/auth/login
     При успешной авторизации: success = true, есть accessToken (формат "Bearer ...").
     """
-    response = api.post("/api/auth/login", json=created_user)
+    response = api.post(API_LOGIN, json=created_user)
     data = response.json()
     assert response.status_code == 200
     assert data.get("success") is True
     token = data["accessToken"]
-    return token  # уже в формате "Bearer ..."
+    return token
 
 
 @pytest.fixture(scope="session")
@@ -56,8 +57,7 @@ def ingredients(api):
     В ответе: { "success": true, "data": [ { "_id": "...", "name": "...", ... }, ... ] }
     (структура вытекает из примера ответов на /api/orders)
     """
-    response = api.get("/api/ingredients")
+    response = api.get(API_INGREDIENTS)
     assert response.status_code == 200
     data = response.json()
-    # в документации для заказов ингредиенты — это список id, значит, здесь есть _id
     return [item["_id"] for item in data["data"]]

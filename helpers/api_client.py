@@ -1,7 +1,5 @@
 import requests
-
-
-BASE_URL = "https://stellarburgers.education-services.ru"
+from helpers.constants import BASE_URL
 
 
 class ApiClient:

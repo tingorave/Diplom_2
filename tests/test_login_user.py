@@ -1,5 +1,7 @@
 import allure
 
+from helpers.constants import API_LOGIN, MSG_EMAIL_OR_PASSWORD_INCORRECT
+
 
 @allure.feature("User login")
 class TestLoginUser:
@@ -11,7 +13,7 @@ class TestLoginUser:
         Эндпоинт: POST /api/auth/login
         При успешной авторизации: 200, success = true, есть accessToken.
         """
-        response = api.post("/api/auth/login", json=created_user)
+        response = api.post(API_LOGIN, json=created_user)
         data = response.json()
 
         assert response.status_code == 200
@@ -24,16 +26,16 @@ class TestLoginUser:
         """
         Вход с неверным логином и паролем.
         Если логин или пароль неверные, вернётся 401, success = false,
-        message = "Email or password are incorrect".
+        message = "email or password are incorrect".
         """
         creds = {
             "email": "nonexistent_user@example.com",
             "password": "wrongPassword",
         }
 
-        response = api.post("/api/auth/login", json=creds)
+        response = api.post(API_LOGIN, json=creds)
         data = response.json()
 
         assert response.status_code == 401
         assert data.get("success") is False
-        assert data.get("message") == "Email or password are incorrect"
+        assert data.get("message") == MSG_EMAIL_OR_PASSWORD_INCORRECT

@@ -1,5 +1,11 @@
 import allure
 
+from helpers.constants import (
+    API_ORDERS,
+    MSG_NOT_AUTHORIZED,
+    MSG_INGREDIENT_IDS_REQUIRED,
+)
+
 
 @allure.feature("Create order")
 class TestCreateOrder:
@@ -12,11 +18,12 @@ class TestCreateOrder:
         - с ингредиентами.
         Только авторизованные пользователи могут делать заказы.
         Эндпоинт: POST /api/orders
+        Ожидаем: 200, success = true.
         """
         headers = {"Authorization": auth_token}
         body = {"ingredients": ingredients[:2]}
 
-        response = api.post("/api/orders", json=body, headers=headers)
+        response = api.post(API_ORDERS, json=body, headers=headers)
         data = response.json()
 
         assert response.status_code == 200
@@ -29,17 +36,17 @@ class TestCreateOrder:
         Создание заказа:
         - без авторизации;
         - с ингредиентами.
-        По документации только авторизованные пользователи могут делать заказы,
-        поэтому при отсутствии авторизации должен быть 401.
+        По требованиям: сделать заказ без авторизации невозможно.
+        Ожидаем: 401, success = false, message = "You should be authorised".
         """
         body = {"ingredients": ingredients[:2]}
 
-        response = api.post("/api/orders", json=body)
+        response = api.post(API_ORDERS, json=body)
         data = response.json()
 
         assert response.status_code == 401
         assert data.get("success") is False
-        assert data.get("message") == "You should be authorised"
+        assert data.get("message") == MSG_NOT_AUTHORIZED
 
     @allure.story("Create order with auth but without ingredients")
     def test_create_order_without_ingredients_fails(self, api, auth_token):
@@ -47,18 +54,19 @@ class TestCreateOrder:
         Создание заказа:
         - с авторизацией;
         - без ингредиентов.
-        Если не переданы ни один ингредиент — 400 Bad Request.
+        Если не передан ни один ингредиент:
+        код 400 Bad Request, success = false,
+        message = "Ingredient ids must be provided".
         """
         headers = {"Authorization": auth_token}
         body = {"ingredients": []}
 
-        response = api.post("/api/orders", json=body, headers=headers)
+        response = api.post(API_ORDERS, json=body, headers=headers)
         data = response.json()
 
         assert response.status_code == 400
-        # Для ошибок заказа в документации дан универсальный ответ с message/status/error,
-        # но success = false — логичное обобщение:
         assert data.get("success") is False
+        assert data.get("message") == MSG_INGREDIENT_IDS_REQUIRED
 
     @allure.story("Create order with invalid ingredient hash")
     def test_create_order_with_invalid_ingredient_hash_fails(self, api, auth_token):
@@ -71,7 +79,7 @@ class TestCreateOrder:
         headers = {"Authorization": auth_token}
         body = {"ingredients": ["invalid_hash"]}
 
-        response = api.post("/api/orders", json=body, headers=headers)
+        response = api.post(API_ORDERS, json=body, headers=headers)
         data = response.json()
 
         assert response.status_code == 500
